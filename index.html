@@ -1,23 +1,1630 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DocuCraft AI</title>
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 40px 20px; line-height: 1.8; color: #333; text-align: center; }
-        h1 { color: #1a73e8; }
-        .links { margin-top: 40px; }
-        .links a { display: inline-block; margin: 10px 15px; padding: 12px 24px; background: #1a73e8; color: white; text-decoration: none; border-radius: 8px; font-size: 16px; }
-        .links a:hover { background: #1557b0; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DocuCraft AI - AI 기반 전문 문서 생성 macOS 앱</title>
+<meta name="description" content="AI와 대화하며 전문 문서를 자동으로 생성하세요. HWPX, DOCX, PDF 지원. 오프라인에서도 사용 가능한 macOS 전용 앱.">
+<style>
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --primary: #1a73e8;
+  --primary-dark: #1557b0;
+  --primary-light: #e8f0fe;
+  --text: #1a1a1a;
+  --text-secondary: #5f6368;
+  --text-tertiary: #80868b;
+  --bg: #f8fafc;
+  --white: #ffffff;
+  --border: #e1e5e9;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.1);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  --shadow-xl: 0 16px 48px rgba(0,0,0,0.14);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* ── Navigation ── */
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(225,229,233,0.6);
+  transition: box-shadow 0.3s ease;
+}
+
+.nav.scrolled {
+  box-shadow: 0 1px 8px rgba(0,0,0,0.06);
+}
+
+.nav-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.nav-logo {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, var(--primary), #4a9af5);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.nav-logo::after {
+  content: "";
+  width: 14px;
+  height: 16px;
+  border: 2px solid white;
+  border-radius: 2px;
+  position: relative;
+}
+
+.nav-logo::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 8px;
+  height: 1.5px;
+  background: white;
+  box-shadow: 0 3px 0 white, 0 6px 0 white;
+  z-index: 1;
+}
+
+.nav-brand-text {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.nav-brand-text span {
+  color: var(--primary);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  list-style: none;
+}
+
+.nav-links a {
+  text-decoration: none;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.nav-links a:hover {
+  color: var(--primary);
+}
+
+.nav-cta {
+  background: var(--primary);
+  color: white !important;
+  padding: 8px 20px;
+  border-radius: 20px;
+  font-weight: 600 !important;
+  transition: background 0.2s, transform 0.2s !important;
+}
+
+.nav-cta:hover {
+  background: var(--primary-dark);
+  transform: translateY(-1px);
+}
+
+.nav-mobile-toggle {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.nav-mobile-toggle span {
+  display: block;
+  width: 20px;
+  height: 2px;
+  background: var(--text);
+  border-radius: 1px;
+  transition: transform 0.3s;
+}
+
+/* ── Hero ── */
+.hero {
+  padding: 160px 32px 100px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--white) 0%, var(--bg) 100%);
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  top: -200px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px;
+  height: 800px;
+  background: radial-gradient(circle, rgba(26,115,232,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--primary-light);
+  color: var(--primary);
+  padding: 8px 20px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 32px;
+  animation: fadeInUp 0.8s ease both;
+}
+
+.hero-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--primary);
+  border-radius: 50%;
+  animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.hero h1 {
+  font-size: clamp(40px, 6vw, 64px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -1.5px;
+  margin-bottom: 24px;
+  animation: fadeInUp 0.8s ease 0.1s both;
+}
+
+.hero h1 .gradient-text {
+  background: linear-gradient(135deg, var(--primary) 0%, #4a9af5 50%, #7c4dff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-sub {
+  font-size: clamp(17px, 2.2vw, 20px);
+  color: var(--text-secondary);
+  max-width: 600px;
+  margin: 0 auto 48px;
+  line-height: 1.8;
+  animation: fadeInUp 0.8s ease 0.2s both;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  animation: fadeInUp 0.8s ease 0.3s both;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--primary);
+  color: white;
+  padding: 16px 36px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 16px rgba(26,115,232,0.3);
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(26,115,232,0.4);
+}
+
+.btn-primary svg {
+  width: 18px;
+  height: 18px;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--white);
+  color: var(--text);
+  padding: 16px 36px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1.5px solid var(--border);
+  transition: all 0.25s ease;
+}
+
+.btn-secondary:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.hero-note {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  animation: fadeInUp 0.8s ease 0.4s both;
+}
+
+.hero-visual {
+  margin-top: 72px;
+  position: relative;
+  animation: fadeInUp 0.8s ease 0.5s both;
+}
+
+.hero-window {
+  max-width: 900px;
+  margin: 0 auto;
+  background: var(--white);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.hero-window-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+  background: #f5f5f7;
+  border-bottom: 1px solid var(--border);
+}
+
+.hero-window-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.hero-window-dot:nth-child(1) { background: #ff5f57; }
+.hero-window-dot:nth-child(2) { background: #ffbd2e; }
+.hero-window-dot:nth-child(3) { background: #28c840; }
+
+.hero-window-title {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-tertiary);
+  font-weight: 500;
+  margin-right: 44px;
+}
+
+.hero-window-body {
+  position: relative;
+  min-height: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f8fafc 0%, #eef2f7 100%);
+}
+
+.hero-window-body img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.hero-window-placeholder {
+  text-align: center;
+  padding: 80px 40px;
+  color: var(--text-tertiary);
+}
+
+.hero-window-placeholder .placeholder-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
+  background: var(--primary-light);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-window-placeholder .placeholder-icon svg {
+  width: 28px;
+  height: 28px;
+  color: var(--primary);
+}
+
+.hero-window-placeholder p {
+  font-size: 14px;
+}
+
+/* ── Section common ── */
+.section {
+  padding: 120px 32px;
+}
+
+.section-header {
+  text-align: center;
+  max-width: 640px;
+  margin: 0 auto 72px;
+}
+
+.section-label {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.8px;
+  margin-bottom: 20px;
+}
+
+.section-desc {
+  font-size: 17px;
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* ── Features ── */
+.features {
+  background: var(--white);
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.feature-card {
+  padding: 40px 32px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--white);
+  transition: all 0.35s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.feature-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--primary), #4a9af5);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.feature-card:hover {
+  border-color: rgba(26,115,232,0.2);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-4px);
+}
+
+.feature-card:hover::before {
+  opacity: 1;
+}
+
+.feature-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+  font-size: 24px;
+}
+
+.feature-icon.blue { background: #e8f0fe; color: #1a73e8; }
+.feature-icon.green { background: #e6f4ea; color: #1e8e3e; }
+.feature-icon.purple { background: #f3e8fd; color: #7c4dff; }
+.feature-icon.orange { background: #fef3e0; color: #e8710a; }
+.feature-icon.teal { background: #e0f7fa; color: #00897b; }
+.feature-icon.red { background: #fce8e6; color: #d93025; }
+
+.feature-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.feature-card h3 {
+  font-size: 19px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  letter-spacing: -0.3px;
+}
+
+.feature-card p {
+  font-size: 15px;
+  color: var(--text-secondary);
+  line-height: 1.75;
+}
+
+/* ── How it works ── */
+.how-it-works {
+  background: var(--bg);
+  position: relative;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 48px;
+  position: relative;
+}
+
+.steps::before {
+  content: "";
+  position: absolute;
+  top: 44px;
+  left: calc(16.66% + 28px);
+  right: calc(16.66% + 28px);
+  height: 2px;
+  background: linear-gradient(90deg, var(--primary), #4a9af5, #7c4dff);
+  opacity: 0.3;
+}
+
+.step {
+  text-align: center;
+  position: relative;
+}
+
+.step-number {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 28px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.step:hover .step-number {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 8px rgba(26,115,232,0.08);
+}
+
+.step-number-inner {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), #4a9af5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-number-inner svg {
+  width: 26px;
+  height: 26px;
+  color: white;
+}
+
+.step-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.step h3 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  letter-spacing: -0.3px;
+}
+
+.step p {
+  font-size: 15px;
+  color: var(--text-secondary);
+  line-height: 1.75;
+  max-width: 300px;
+  margin: 0 auto;
+}
+
+/* ── Screenshots ── */
+.screenshots {
+  background: var(--white);
+}
+
+.screenshots-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 32px;
+}
+
+.screenshot-card {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  transition: all 0.35s ease;
+}
+
+.screenshot-card:hover {
+  box-shadow: var(--shadow-xl);
+  transform: translateY(-4px);
+}
+
+.screenshot-card-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  background: #f0f2f5;
+  border-bottom: 1px solid var(--border);
+}
+
+.screenshot-card-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.screenshot-card-dot:nth-child(1) { background: #ff5f57; }
+.screenshot-card-dot:nth-child(2) { background: #ffbd2e; }
+.screenshot-card-dot:nth-child(3) { background: #28c840; }
+
+.screenshot-card-title {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  font-weight: 500;
+  margin-right: 38px;
+}
+
+.screenshot-card img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.screenshot-card-caption {
+  padding: 24px 28px;
+  background: var(--white);
+}
+
+.screenshot-card-caption h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  letter-spacing: -0.2px;
+}
+
+.screenshot-card-caption p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* ── Privacy ── */
+.privacy-section {
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+}
+
+.privacy-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+}
+
+.privacy-text h2 {
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.8px;
+  margin-bottom: 20px;
+}
+
+.privacy-text > p {
+  font-size: 17px;
+  color: var(--text-secondary);
+  line-height: 1.8;
+  margin-bottom: 40px;
+}
+
+.privacy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.privacy-item {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.privacy-item-icon {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 12px;
+  background: #e6f4ea;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.privacy-item-icon svg {
+  width: 22px;
+  height: 22px;
+  color: #1e8e3e;
+}
+
+.privacy-item h4 {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.privacy-item p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.privacy-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.privacy-graphic {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(26,115,232,0.05) 0%, rgba(30,142,62,0.08) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.privacy-graphic::before {
+  content: "";
+  position: absolute;
+  inset: 24px;
+  border-radius: 50%;
+  border: 2px dashed rgba(30,142,62,0.15);
+  animation: rotate-slow 40s linear infinite;
+}
+
+@keyframes rotate-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.privacy-shield {
+  width: 120px;
+  height: 120px;
+  background: linear-gradient(135deg, #1e8e3e, #34a853);
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 40px rgba(30,142,62,0.25);
+}
+
+.privacy-shield svg {
+  width: 56px;
+  height: 56px;
+  color: white;
+}
+
+/* ── AI Providers ── */
+.providers {
+  background: var(--white);
+}
+
+.providers-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+
+.provider-card {
+  padding: 36px 24px;
+  text-align: center;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--white);
+  transition: all 0.3s ease;
+}
+
+.provider-card:hover {
+  border-color: rgba(26,115,232,0.2);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.provider-logo {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 20px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.provider-logo.ollama { background: #f0f0f0; color: #333; }
+.provider-logo.gemini { background: #e8f0fe; color: #1a73e8; }
+.provider-logo.claude { background: #fef3e0; color: #d97706; }
+.provider-logo.openai { background: #f0f0f0; color: #333; }
+
+.provider-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.provider-card p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.provider-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 12px;
+}
+
+.provider-badge.local { background: #e6f4ea; color: #1e8e3e; }
+.provider-badge.cloud { background: #e8f0fe; color: #1a73e8; }
+
+/* ── CTA ── */
+.cta-section {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  color: white;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-section::before {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle at 30% 50%, rgba(26,115,232,0.15) 0%, transparent 50%),
+              radial-gradient(circle at 70% 50%, rgba(124,77,255,0.1) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.cta-section .section-title {
+  color: white;
+}
+
+.cta-section .section-desc {
+  color: rgba(255,255,255,0.7);
+}
+
+.cta-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 48px;
+}
+
+.btn-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--primary);
+  color: white;
+  padding: 18px 40px;
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 20px rgba(26,115,232,0.4);
+}
+
+.btn-cta-primary:hover {
+  background: #2b82f0;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 28px rgba(26,115,232,0.5);
+}
+
+.btn-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255,255,255,0.8);
+  padding: 18px 40px;
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1.5px solid rgba(255,255,255,0.2);
+  transition: all 0.25s ease;
+}
+
+.btn-cta-secondary:hover {
+  border-color: rgba(255,255,255,0.5);
+  color: white;
+  background: rgba(255,255,255,0.05);
+}
+
+.appstore-note {
+  margin-top: 28px;
+  font-size: 13px;
+  color: rgba(255,255,255,0.45);
+}
+
+/* ── Footer ── */
+.footer {
+  background: #111827;
+  color: rgba(255,255,255,0.6);
+  padding: 64px 32px 40px;
+}
+
+.footer-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 48px;
+}
+
+.footer-brand p {
+  font-size: 14px;
+  line-height: 1.7;
+  margin-top: 16px;
+  max-width: 300px;
+}
+
+.footer-col h4 {
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.footer-col ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.footer-col a {
+  color: rgba(255,255,255,0.55);
+  text-decoration: none;
+  font-size: 14px;
+  transition: color 0.2s;
+}
+
+.footer-col a:hover {
+  color: white;
+}
+
+.footer-bottom {
+  max-width: 1200px;
+  margin: 48px auto 0;
+  padding-top: 32px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.footer-bottom-links {
+  display: flex;
+  gap: 24px;
+}
+
+.footer-bottom-links a {
+  color: rgba(255,255,255,0.45);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.footer-bottom-links a:hover {
+  color: rgba(255,255,255,0.8);
+}
+
+/* ── Animations ── */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.fade-in.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+  .features-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .providers-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .privacy-content {
+    gap: 48px;
+  }
+  .footer-inner {
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+  }
+}
+
+@media (max-width: 768px) {
+  .nav-links {
+    display: none;
+  }
+  .nav-mobile-toggle {
+    display: flex;
+  }
+  .hero {
+    padding: 130px 24px 80px;
+  }
+  .section {
+    padding: 80px 24px;
+  }
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+  .steps {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .steps::before {
+    display: none;
+  }
+  .screenshots-grid {
+    grid-template-columns: 1fr;
+  }
+  .privacy-content {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+  .privacy-visual {
+    order: -1;
+  }
+  .privacy-graphic {
+    max-width: 280px;
+  }
+  .providers-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hero-actions {
+    flex-direction: column;
+  }
+  .btn-primary, .btn-secondary {
+    width: 100%;
+    justify-content: center;
+    max-width: 320px;
+  }
+  .footer-inner {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .footer-bottom {
+    flex-direction: column;
+    gap: 16px;
+    text-align: center;
+  }
+  .cta-actions {
+    flex-direction: column;
+  }
+  .btn-cta-primary, .btn-cta-secondary {
+    width: 100%;
+    max-width: 320px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .providers-grid {
+    grid-template-columns: 1fr;
+  }
+  .hero h1 {
+    font-size: 32px;
+  }
+}
+</style>
 </head>
 <body>
-    <h1>DocuCraft AI</h1>
-    <p>AI와 대화하며 전문 문서를 자동 생성하는 macOS 앱</p>
-    <div class="links">
-        <a href="privacy.html">개인정보 처리방침</a>
-        <a href="support.html">지원</a>
+
+<!-- Navigation -->
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="#" class="nav-brand">
+      <div class="nav-logo"></div>
+      <span class="nav-brand-text">Docu<span>Craft</span> AI</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#features">기능</a></li>
+      <li><a href="#how-it-works">사용 방법</a></li>
+      <li><a href="#screenshots">스크린샷</a></li>
+      <li><a href="#privacy">보안</a></li>
+      <li><a href="#download" class="nav-cta">다운로드</a></li>
+    </ul>
+    <button class="nav-mobile-toggle" aria-label="메뉴 열기">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-badge">macOS 전용 앱 출시</div>
+  <h1>AI와 대화하면<br><span class="gradient-text">전문 문서가 완성됩니다</span></h1>
+  <p class="hero-sub">
+    한글(HWPX), 워드(DOCX), PDF까지.
+    AI에게 말하듯 요청하면 전문 서식의 문서가 자동으로 생성됩니다.
+    오프라인에서도 사용할 수 있습니다.
+  </p>
+  <div class="hero-actions">
+    <a href="#download" class="btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      무료 다운로드
+    </a>
+    <a href="#how-it-works" class="btn-secondary">
+      사용 방법 보기
+    </a>
+  </div>
+  <p class="hero-note">macOS 13.0 이상 지원 | 완전 무료</p>
+
+  <div class="hero-visual">
+    <div class="hero-window">
+      <div class="hero-window-bar">
+        <div class="hero-window-dot"></div>
+        <div class="hero-window-dot"></div>
+        <div class="hero-window-dot"></div>
+        <div class="hero-window-title">DocuCraft AI</div>
+      </div>
+      <div class="hero-window-body">
+        <img src="screenshots/chat.png" alt="DocuCraft AI 채팅 화면 - AI와 대화하며 문서를 생성하는 모습">
+      </div>
     </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="section features" id="features">
+  <div class="container">
+    <div class="section-header fade-in">
+      <span class="section-label">Features</span>
+      <h2 class="section-title">문서 작성의 모든 것을<br>하나의 앱으로</h2>
+      <p class="section-desc">
+        복잡한 서식 설정 없이, AI에게 원하는 문서를 설명하기만 하면 됩니다.
+        전문적인 문서가 몇 초 만에 완성됩니다.
+      </p>
+    </div>
+    <div class="features-grid">
+      <!-- Feature 1 -->
+      <div class="feature-card fade-in">
+        <div class="feature-icon blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+        </div>
+        <h3>AI 대화형 문서 생성</h3>
+        <p>채팅하듯 AI에게 문서를 요청하세요. "사업계획서 만들어줘", "회의록 작성해줘" 같은 자연스러운 대화로 전문 문서가 생성됩니다.</p>
+      </div>
+      <!-- Feature 2 -->
+      <div class="feature-card fade-in">
+        <div class="feature-icon green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+        </div>
+        <h3>다중 포맷 지원</h3>
+        <p>한글 문서(HWPX), 워드 문서(DOCX), PDF 등 필요한 형식으로 바로 내보낼 수 있습니다. 한국 업무 환경에 최적화되어 있습니다.</p>
+      </div>
+      <!-- Feature 3 -->
+      <div class="feature-card fade-in">
+        <div class="feature-icon purple">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+            <line x1="8" y1="21" x2="16" y2="21"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+        </div>
+        <h3>오프라인 사용 가능</h3>
+        <p>Ollama 로컬 AI가 자동 설치되어 인터넷 없이도 문서를 생성할 수 있습니다. 비행기 안에서도, 보안 네트워크에서도 자유롭게 사용하세요.</p>
+      </div>
+      <!-- Feature 4 -->
+      <div class="feature-card fade-in">
+        <div class="feature-icon orange">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </div>
+        <h3>다양한 AI 선택</h3>
+        <p>Ollama, Google Gemini, Anthropic Claude, OpenAI 중 원하는 AI를 자유롭게 선택할 수 있습니다. 용도와 상황에 맞는 최적의 AI를 사용하세요.</p>
+      </div>
+      <!-- Feature 5 -->
+      <div class="feature-card fade-in">
+        <div class="feature-icon teal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+          </svg>
+        </div>
+        <h3>대화 이어가기</h3>
+        <p>이전 대화를 저장하고, 언제든 이어서 문서를 수정하거나 보완할 수 있습니다. 여러 프로젝트의 대화를 체계적으로 관리하세요.</p>
+      </div>
+      <!-- Feature 6 -->
+      <div class="feature-card fade-in">
+        <div class="feature-icon red">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <h3>개인정보 보호</h3>
+        <p>로컬 AI 사용 시 모든 데이터가 내 Mac에서만 처리됩니다. 민감한 문서 내용이 외부 서버로 전송되지 않아 안심하고 사용할 수 있습니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="section how-it-works" id="how-it-works">
+  <div class="container">
+    <div class="section-header fade-in">
+      <span class="section-label">How it works</span>
+      <h2 class="section-title">세 단계로 완성되는<br>전문 문서</h2>
+      <p class="section-desc">
+        복잡한 설정이나 학습 없이, 누구나 바로 사용할 수 있습니다.
+      </p>
+    </div>
+    <div class="steps">
+      <!-- Step 1 -->
+      <div class="step fade-in">
+        <div class="step-number">
+          <div class="step-number-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="step-label">Step 1</div>
+        <h3>AI에게 문서를 요청</h3>
+        <p>만들고 싶은 문서를 자연어로 설명하세요. "보고서 양식으로 작성해줘" 같은 간단한 요청이면 충분합니다.</p>
+      </div>
+      <!-- Step 2 -->
+      <div class="step fade-in">
+        <div class="step-number">
+          <div class="step-number-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6"/>
+              <polyline points="8 6 2 12 8 18"/>
+            </svg>
+          </div>
+        </div>
+        <div class="step-label">Step 2</div>
+        <h3>AI가 문서를 자동 생성</h3>
+        <p>AI가 요청 내용을 분석하고, 적절한 서식과 구조를 갖춘 전문 문서를 자동으로 생성합니다.</p>
+      </div>
+      <!-- Step 3 -->
+      <div class="step fade-in">
+        <div class="step-number">
+          <div class="step-number-inner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </div>
+        </div>
+        <div class="step-label">Step 3</div>
+        <h3>HWPX/DOCX/PDF로 내보내기</h3>
+        <p>완성된 문서를 한글(HWPX), 워드(DOCX), PDF 등 원하는 형식으로 바로 저장하고 활용하세요.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Screenshots -->
+<section class="section screenshots" id="screenshots">
+  <div class="container">
+    <div class="section-header fade-in">
+      <span class="section-label">Screenshots</span>
+      <h2 class="section-title">직관적이고 깔끔한<br>사용자 인터페이스</h2>
+      <p class="section-desc">
+        군더더기 없는 디자인으로 문서 작성에만 집중할 수 있습니다.
+      </p>
+    </div>
+    <div class="screenshots-grid">
+      <div class="screenshot-card fade-in">
+        <div class="screenshot-card-bar">
+          <div class="screenshot-card-dot"></div>
+          <div class="screenshot-card-dot"></div>
+          <div class="screenshot-card-dot"></div>
+          <div class="screenshot-card-title">DocuCraft AI - 채팅</div>
+        </div>
+        <img src="screenshots/chat.png" alt="DocuCraft AI 메인 채팅 화면 - AI와 대화하며 문서를 작성하는 인터페이스">
+        <div class="screenshot-card-caption">
+          <h3>AI 채팅 화면</h3>
+          <p>대화형 인터페이스로 AI에게 문서를 요청하고, 실시간으로 결과를 확인할 수 있습니다.</p>
+        </div>
+      </div>
+      <div class="screenshot-card fade-in">
+        <div class="screenshot-card-bar">
+          <div class="screenshot-card-dot"></div>
+          <div class="screenshot-card-dot"></div>
+          <div class="screenshot-card-dot"></div>
+          <div class="screenshot-card-title">DocuCraft AI - 설정</div>
+        </div>
+        <img src="screenshots/settings.png" alt="DocuCraft AI 설정 화면 - AI 제공자 선택 및 앱 설정 인터페이스">
+        <div class="screenshot-card-caption">
+          <h3>설정 화면</h3>
+          <p>AI 제공자 선택, 모델 설정, 내보내기 형식 등을 간편하게 관리할 수 있습니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Privacy -->
+<section class="section privacy-section" id="privacy">
+  <div class="container">
+    <div class="privacy-content">
+      <div class="privacy-text fade-in">
+        <span class="section-label">Privacy & Security</span>
+        <h2>내 데이터는 내 Mac 안에서만</h2>
+        <p>DocuCraft AI는 Ollama 로컬 AI를 지원하여, 민감한 문서 데이터가 외부로 전송되지 않습니다. 인터넷 연결 없이도 완전한 문서 생성이 가능합니다.</p>
+        <div class="privacy-list">
+          <div class="privacy-item">
+            <div class="privacy-item-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+            </div>
+            <div>
+              <h4>로컬 AI 처리</h4>
+              <p>Ollama를 사용하면 모든 AI 처리가 Mac 내부에서 이루어집니다. 문서 내용이 외부 서버로 전송되지 않습니다.</p>
+            </div>
+          </div>
+          <div class="privacy-item">
+            <div class="privacy-item-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+            </div>
+            <div>
+              <h4>오프라인 완전 지원</h4>
+              <p>인터넷 연결 없이도 문서 생성이 가능합니다. 보안이 중요한 업무 환경에서도 안심하고 사용하세요.</p>
+            </div>
+          </div>
+          <div class="privacy-item">
+            <div class="privacy-item-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div>
+              <h4>사용자 선택권 보장</h4>
+              <p>클라우드 AI 사용 여부는 사용자가 직접 선택합니다. 로컬 전용 모드로 외부 통신 없이 사용할 수 있습니다.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="privacy-visual fade-in">
+        <div class="privacy-graphic">
+          <div class="privacy-shield">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <polyline points="9 12 11 14 15 10"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AI Providers -->
+<section class="section providers" id="providers">
+  <div class="container">
+    <div class="section-header fade-in">
+      <span class="section-label">AI Providers</span>
+      <h2 class="section-title">원하는 AI를<br>자유롭게 선택하세요</h2>
+      <p class="section-desc">
+        4개의 AI 제공자를 지원합니다. 용도, 환경, 예산에 따라 최적의 AI를 선택할 수 있습니다.
+      </p>
+    </div>
+    <div class="providers-grid">
+      <div class="provider-card fade-in">
+        <div class="provider-logo ollama">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+            <line x1="8" y1="21" x2="16" y2="21"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+        </div>
+        <h3>Ollama</h3>
+        <p>로컬에서 실행되는 AI. 자동 설치로 별도 설정 없이 바로 사용 가능합니다.</p>
+        <span class="provider-badge local">로컬 / 오프라인</span>
+      </div>
+      <div class="provider-card fade-in">
+        <div class="provider-logo gemini">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <h3>Google Gemini</h3>
+        <p>Google의 최신 AI 모델. 빠른 응답 속도와 높은 품질의 문서를 생성합니다.</p>
+        <span class="provider-badge cloud">클라우드</span>
+      </div>
+      <div class="provider-card fade-in">
+        <div class="provider-logo claude">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+            <line x1="9" y1="9" x2="9.01" y2="9"/>
+            <line x1="15" y1="9" x2="15.01" y2="9"/>
+          </svg>
+        </div>
+        <h3>Anthropic Claude</h3>
+        <p>자연스러운 한국어와 정교한 문서 구조를 생성하는 데 뛰어난 AI 모델입니다.</p>
+        <span class="provider-badge cloud">클라우드</span>
+      </div>
+      <div class="provider-card fade-in">
+        <div class="provider-logo openai">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <h3>OpenAI</h3>
+        <p>GPT 시리즈 기반의 강력한 AI. 다양한 종류의 문서 생성에 폭넓게 활용됩니다.</p>
+        <span class="provider-badge cloud">클라우드</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section cta-section" id="download">
+  <div class="container">
+    <div class="section-header">
+      <span class="section-label" style="color: rgba(255,255,255,0.5);">Download</span>
+      <h2 class="section-title">지금 바로<br>DocuCraft AI를 시작하세요</h2>
+      <p class="section-desc">
+        설치부터 첫 문서 생성까지 1분이면 충분합니다.
+        macOS에서 무료로 사용할 수 있습니다.
+      </p>
+    </div>
+    <div class="cta-actions">
+      <a href="#" class="btn-cta-primary">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
+        </svg>
+        Mac App Store에서 다운로드
+      </a>
+      <a href="#features" class="btn-cta-secondary">
+        기능 자세히 보기
+      </a>
+    </div>
+    <p class="appstore-note">Mac App Store에서 곧 만나보실 수 있습니다</p>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <a href="#" class="nav-brand" style="color: white;">
+        <div class="nav-logo"></div>
+        <span class="nav-brand-text">Docu<span>Craft</span> AI</span>
+      </a>
+      <p>AI와 대화하며 전문 문서를 자동으로 생성하는 macOS 앱. 한글(HWPX), 워드(DOCX), PDF 지원.</p>
+    </div>
+    <div class="footer-col">
+      <h4>제품</h4>
+      <ul>
+        <li><a href="#features">기능</a></li>
+        <li><a href="#how-it-works">사용 방법</a></li>
+        <li><a href="#screenshots">스크린샷</a></li>
+        <li><a href="#download">다운로드</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>지원</h4>
+      <ul>
+        <li><a href="support.html">고객 지원</a></li>
+        <li><a href="support.html">자주 묻는 질문</a></li>
+        <li><a href="support.html">문의하기</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>법적 고지</h4>
+      <ul>
+        <li><a href="privacy.html">개인정보 처리방침</a></li>
+        <li><a href="privacy.html">이용약관</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>2026 DocuCraft AI. All rights reserved.</span>
+    <div class="footer-bottom-links">
+      <a href="privacy.html">개인정보 처리방침</a>
+      <a href="support.html">고객 지원</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+// Scroll-based navigation shadow
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 10);
+}, { passive: true });
+
+// Intersection Observer for fade-in animations
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, {
+  threshold: 0.1,
+  rootMargin: '0px 0px -40px 0px'
+});
+
+document.querySelectorAll('.fade-in').forEach((el) => {
+  observer.observe(el);
+});
+
+// Smooth scroll for anchor links
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  anchor.addEventListener('click', function (e) {
+    const href = this.getAttribute('href');
+    if (href === '#') return;
+    e.preventDefault();
+    const target = document.querySelector(href);
+    if (target) {
+      const navHeight = document.querySelector('.nav').offsetHeight;
+      const targetPosition = target.getBoundingClientRect().top + window.scrollY - navHeight;
+      window.scrollTo({
+        top: targetPosition,
+        behavior: 'smooth'
+      });
+    }
+  });
+});
+</script>
+
 </body>
 </html>
